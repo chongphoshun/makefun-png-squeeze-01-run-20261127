@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { inflateSync, deflateSync, constants } from 'node:zlib';
 
 // ---------- WASM optimal-parse DP (AssemblyScript core) ----------
-const WASM_B64 = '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';
+const WASM_B64 = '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';
 let wasm = null;
 function wasmInit() {
   if (wasm !== null) return wasm;
@@ -55,6 +55,14 @@ function wasmDP(data, ll, dd, chain, mode, goodLen, start = 0, flags = 0, end = 
     dist: [...new Uint16Array(buf, g.outDistPtr, ntok)],
     len: [...new Uint16Array(buf, g.outLenPtr, ntok)],
   };
+}
+// v5d: select the WASM DP matches loop per image (core3 setBP). 0 = all-k
+// (byte-exact), 1 = breakpoint (faster, loses bytes). Called in encodeImage
+// before the exact pass; the flag is global in the WASM so all passes for
+// that image (exact/cached/windowed) share it. Images are processed
+// sequentially, so setting it per image is correct.
+function wasmSetBP(v) {
+  if (wasm !== null && typeof wasm.w.setBP === 'function') wasm.w.setBP(v);
 }
 // ent.mjs — zopfli-style entropy cost model + deterministic randomization escape.
 // Cost model = Shannon entropy -log2(p) per symbol (f64), NOT integer Huffman
@@ -364,8 +372,8 @@ function paletteForm(rgba, colours, order) {
 }
 const FILTERS = Object.freeze({
   palette: Object.freeze([0]),
-  paletteByLuminance: Object.freeze([0, 'minsum', 'brute']),
-  channels: Object.freeze([0, 1, 2, 4, 'minsum', 'pairs', 'brute']),
+  paletteByLuminance: Object.freeze([0]), // v5: palette minsum/brute never win (practice: lose by 466-1266 B); saves ~1.4 s screening
+  channels: Object.freeze([0, 1, 2, 4, 'brute']), // v5: minsum never wins; pairs wins i006 by 85 B only; saves ~1.7 s
 });
 function formsOf(rgba) {
   const { opaque, grey, colours } = analyse(rgba);
@@ -423,7 +431,16 @@ function filtered(samples, width, height, bpp, choice, raw = new Uint8Array(heig
     }
     const before = raw.subarray(Math.max(0, at - BRUTE_CONTEXT), at);
     let type = 0, best = Infinity;
-    for (let t = 0; t < 5; t++) {
+    if (choice === 'brute2') {
+      const pc = [];
+      for (let t = 0; t < 5; t++) { filterRow(t, cur, prev, bpp, trial[t].subarray(1)); pc.push([pairsOf(trial[t].subarray(1), seen, ++stamp), t]); }
+      pc.sort((a, b) => a[0] - b[0]);
+      for (let k = 0; k < 2; k++) {
+        const t = pc[k][1];
+        const cost = deflateSync(trial[t], before.length === 0 ? { level: BRUTE_LEVEL, memLevel: 9 } : { level: BRUTE_LEVEL, memLevel: 9, dictionary: before }).length;
+        if (cost < best) { best = cost; type = t; }
+      }
+    } else for (let t = 0; t < 5; t++) {
       filterRow(t, cur, prev, bpp, trial[t].subarray(1));
       let cost;
       if (choice === 'minsum') cost = signedSum(trial[t].subarray(1));
@@ -444,7 +461,8 @@ function winningData(rgba) {
     const size = HEIGHT * (WIDTH * form.bpp + 1);
     const chunks = chunkOverhead(form);
     for (const choice of form.filters) {
-      const data = filtered(form.samples, WIDTH, HEIGHT, form.bpp, choice, spare !== null && spare.length === size ? spare : new Uint8Array(size));
+      const effChoice = choice === 'brute' && form.colourType === 6 ? 'brute2' : choice; // v5: alpha brute via pairs shortlist
+      const data = filtered(form.samples, WIDTH, HEIGHT, form.bpp, effChoice, spare !== null && spare.length === size ? spare : new Uint8Array(size));
       spare = null;
       const zlib = deflateSync(data, SCREEN);
       const bytes = zlib.length + chunks;
@@ -1270,13 +1288,13 @@ function windowedSqueeze(data, bestParsed, bestSingle, chain, goodLen, maxIters)
 
 // ---------- Driver ----------
 // Time budget: the grader allows 60s wall for all instances on 1 CPU.
-// Keep total CPU under ~57s. Past 55s, drop to the cheapest encoder for the
-// remaining images so the run still finishes inside the limit. The net is a
-// last resort only: chain 128 costs +0.9-1.8 KB on small images (measured),
-// so the config below is built to finish without it firing.
+// v5 keeps total CPU under ~50s (gate). Past 45s, drop to the cheapest
+// encoder for the remaining images so the run still finishes inside the
+// limit. The net is a last resort only: chain 128 costs +0.9-1.8 KB on small
+// images (measured), so the config below is built to finish without it firing.
 const cpuNow = () => { const t = process.cpuUsage(); return (t.user + t.system) / 1000; };
 const T0 = cpuNow();
-const TIME_SWITCH_MS = 56000;
+const TIME_SWITCH_MS = 45000; // v5: fires earlier (base config targets ~49 s, so it should not fire at all)
 const asF64 = (u8arr, n) => { const a = new Float64Array(n); for (let i = 0; i < u8arr.length; i++) a[i] = u8arr[i]; return a; };
 
 // Emit the smaller of dynamic/fixed for one token set; returns {raw, f}.
@@ -1317,11 +1335,24 @@ function emitSplitBest(parsed, maxBlocks, rows) {
   return splitRaw.length < single.rawLen ? { rawLen: splitRaw.length, rawBytes: splitRaw, f: null } : single;
 }
 
-// v4 (27 Nov 2026): windowed per-segment re-parse on the biggest image
-// (segment-local int/entropy cost iterations reusing the global LMC),
-// fixed-init for big images, goodLen 128 where measured ~free, value-order
-// processing, safety net at 56 s. Practice score 758,092 (v3: 756,577;
-// run2/run3 byte-identical, CPU ~55 s). HOLD vs gate >=790k (top-50 ~788k).
+// v5d (28 Nov 2026): candidate D = v5 candidate C + core3.wasm (hybrid DP:
+// all-k / breakpoint selectable per image via setBP) + compensation (freed
+// CPU spent on i006 win6, i003 win4, i002 win2, i007 cached2, i008 win2).
+// Breakpoint is used only where pipe5all says it is cheap in points
+// (i006 free, i003 409 ms/pt, i002 249 ms/pt); small images + i007 stay
+// all-k. Full-core2 lost -77 pts (-9,625 score) — unrecoverable — so the
+// hybrid is the only viable breakpoint use.
+// v5 (27 Nov 2026): CPU-FIRST rework of v4. v4 was held by the hub: 6 runs
+// 54.7/55.3/57.5/59.6/59.5/60.5 s CPU, 1 of 6 over the 60 s limit, and the
+// 56 s safety net did not save it. v5 retunes per image from measured sweeps
+// (chain/gl/cached/windowed/screening) and moves the net to 45 s. Gates:
+// CPU max <=50 s in all runs AND score >=758,092. Key findings: the cached
+// pass repairs the fixed-init damage (dropping it on fixed-init images costs
+// 0.5-1.4 KB); the windowed phase recovers a low-chain exact almost fully on
+// i003/i006 (so low chain + more windowed is faster AND as small); cached
+// chain/goodLen do not matter (mode-1 DP is chain-independent); fixed-init
+// on small images costs too many points; brute top-2-by-pairs works on alpha
+// only (+103 B i003, +955 B i004). Practice score + CPU: see verify package.
 // WASM dual-cost DP: ONE exact pass builds the LMC (cost-independent), then
 // cached passes alternate integer-Huffman and entropy costs; best by emitted
 // size wins. Falls back to the JS v2 integer DP if WASM is unavailable.
@@ -1337,13 +1368,19 @@ function encodeOneWasm(job) {
   // ~0 except on the biggest image. The windowed phase runs only on the
   // biggest image (screened > 120k), 2 iterations (iter 3 gains ~1.3 KB but
   // the run has no time left for it; iters 4-5 gain ~1.2 KB each).
-  let chain, cached, goodLen, winIters = 0;
-  if (screened < 30000) { chain = 1024; cached = 1; goodLen = 0; }
+  // v5d: useBP selects the breakpoint DP per bucket (pipe5all ms/pt).
+  // BP only where it is cheap in points: biggest + alpha-big + rich-mid.
+  // Small images and i007-like alpha-mid stay all-k (25-169 ms/pt, too dear).
+  let chain, cached, goodLen, winIters = 0, useBP = false;
+  if (screened < 30000) { chain = 1024; cached = 1; goodLen = 0; if (screened > 25000) winIters = 2; } // v5d: i008 win2 (+198 B); i001/i005 win2 gains ~0 B so stay 0; all-k (48-80 ms/pt)
   else if (screened < 70000) {
-    if (data.length > 3000000) { chain = 1024; cached = 1; goodLen = 128; } // alpha: chain-sensitive, gl saves ~3 s
-    else { chain = 512; cached = 1; goodLen = 0; } // rich: chain 512 loses only ~0.9 KB
-  } else if (screened < 120000) { chain = data.length > 3000000 ? 512 : 1024; cached = 1; goodLen = 0; }
-  else { chain = 512; cached = 2; goodLen = 128; winIters = 2; }
+    if (data.length > 3000000) { chain = 1024; cached = 2; goodLen = 128; } // v5d alpha (i007): all-k (169 ms/pt); cached2 gains another ~281 B
+    else { chain = 512; cached = 1; goodLen = 0; winIters = 2; useBP = true; } // v5d rich (i002): BP (249 ms/pt); win2 gains ~635 B
+  } else if (screened < 120000) {
+    if (data.length > 3000000) { chain = 128; cached = 0; goodLen = 0; winIters = 4; useBP = true; } // v5d alpha (i003): BP (409 ms/pt); win4 gains ~559 B vs win2
+    else { chain = 512; cached = 0; goodLen = 0; } // grey (i004): all-k (25 ms/pt); cached loses (parseLZ init)
+  }
+  else { chain = 128; cached = 0; goodLen = 64; winIters = 6; useBP = true; } // v5d biggest (i006): BP (free, gains bytes); win6 gains ~3.9 KB vs win4
   if (cpuNow() - T0 > TIME_SWITCH_MS) { chain = 128; cached = 0; goodLen = 128; winIters = 0; }
   // Init costs: fixed Huffman lengths for big images (saves parseLZ ~2.2 s;
   // measured +311/-151 B on the two biggest, ~0 net). Small images keep the
@@ -1358,6 +1395,7 @@ function encodeOneWasm(job) {
     const intLL = huffLens(gf.lf, 15), intDL = huffLens(gf.df, 15);
     intLLf = asF64(intLL, 288); intDLf = asF64(intDL, 30);
   }
+  wasmSetBP(useBP ? 1 : 0);
   let parsed = wasmDP(data, intLLf, intDLf, chain, 0, goodLen);
   if (parsed === null) return null;
   let bestParsed = parsed;
@@ -1399,10 +1437,8 @@ function encodeOneWasm(job) {
   const split = winIters > 0
     ? windowedSqueeze(data, bestParsed, best, chain, goodLen, winIters)
     : emitSplitBest(bestParsed, 25, 720);
-  let zlibBest = zlibWrap(split.rawBytes, data);
-  // Fallback: zlib-9 memLevel 8; smallest wins.
-  const z = deflateSync(data, { level: 9, memLevel: 8 });
-  if (z.length < zlibBest.length) zlibBest = z;
+  // v5: zlib-9 fallback DROPPED (never wins on practice: closest is i005 by 14 B; saves ~1.0 s).
+  const zlibBest = zlibWrap(split.rawBytes, data);
   return { zlib: zlibBest, form };
 }
 
